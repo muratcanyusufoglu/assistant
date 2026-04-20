@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Interview Assistant</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #0a0a0a;
+  color: #f0f0f0;
+  min-height: 100vh;
+  padding: 20px;
+  user-select: none;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+.header h1 { font-size: 15px; color: #444; text-transform: uppercase; letter-spacing: 0.12em; }
+
+/* BIG PUSH TO TALK */
+.ptl-wrap { margin-bottom: 20px; }
+.ptl-btn {
+  width: 100%;
+  height: 100px;
+  border-radius: 20px;
+  border: 2px solid #2a2a2a;
+  background: #161616;
+  color: #777;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.15s;
+  touch-action: none;
+  letter-spacing: 0.02em;
+}
+.ptl-btn .icon { font-size: 32px; }
+.ptl-btn.pressing {
+  background: #1a0808;
+  border-color: #e24b4a;
+  color: #e24b4a;
+  transform: scale(0.97);
+}
+.ptl-btn.speaking {
+  background: #0a1a0a;
+  border-color: #4ade80;
+  color: #4ade80;
+}
+
+/* STATUS */
+.status {
+  text-align: center;
+  font-size: 13px;
+  color: #444;
+  margin-bottom: 16px;
+  min-height: 20px;
+}
+.status.listening { color: #e24b4a; }
+.status.speaking { color: #4ade80; }
+.status.found { color: #4a9eff; }
+
+/* HEARD */
+.heard-box {
+  background: #111;
+  border: 1px solid #1e1e1e;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: #444;
+  min-height: 44px;
+  margin-bottom: 16px;
+  line-height: 1.5;
+  font-style: italic;
+  text-align: center;
+}
+.heard-box.active { color: #888; font-style: normal; }
+
+/* SPEED CONTROL */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  background: #111;
+  border-radius: 12px;
+  padding: 12px 16px;
+  border: 1px solid #1e1e1e;
+}
+.controls label { font-size: 12px; color: #555; flex-shrink: 0; }
+.controls input[type=range] { flex: 1; }
+.controls span { font-size: 12px; color: #888; min-width: 28px; text-align: right; }
+
+/* STOP BTN */
+.stop-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #2a2a2a;
+  background: #161616;
+  color: #666;
+  font-size: 14px;
+  cursor: pointer;
+  margin-bottom: 20px;
+  display: none;
+}
+.stop-btn.show { display: block; }
+
+/* ANSWER CARD */
+.answer-card {
+  background: #111;
+  border: 1px solid #1e1e1e;
+  border-radius: 14px;
+  padding: 16px;
+  display: none;
+}
+.answer-card.visible { display: block; }
+.matched-q { font-size: 11px; color: #444; margin-bottom: 10px; }
+.matched-q .qtext { font-size: 14px; color: #4a9eff; font-weight: 600; display: block; margin-top: 3px; }
+.bullets { list-style: none; margin-top: 10px; }
+.bullets li {
+  font-size: 15px;
+  color: #e0e0e0;
+  padding: 7px 0 7px 20px;
+  position: relative;
+  line-height: 1.55;
+  border-bottom: 1px solid #1a1a1a;
+}
+.bullets li:last-child { border-bottom: none; }
+.bullets li.speaking-now { color: #4ade80; }
+.bullets li::before {
+  content: "";
+  position: absolute;
+  left: 2px; top: 15px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #4a9eff;
+}
+.bullets li.speaking-now::before { background: #4ade80; }
+
+/* FALLBACK */
+.fallback-card {
+  background: #111;
+  border: 1px solid #1e1e1e;
+  border-radius: 14px;
+  padding: 16px;
+  display: none;
+}
+.fallback-card.visible { display: block; }
+.fallback-title { font-size: 11px; color: #555; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+.fallback-bullets { list-style: none; }
+.fallback-bullets li {
+  font-size: 15px;
+  color: #888;
+  padding: 6px 0 6px 20px;
+  position: relative;
+  line-height: 1.5;
+}
+.fallback-bullets li::before {
+  content: "";
+  position: absolute;
+  left: 2px; top: 14px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #444;
+}
+
+.tip {
+  text-align: center;
+  font-size: 11px;
+  color: #2a2a2a;
+  margin-top: 20px;
+  line-height: 1.8;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🎯 Interview Assistant</h1>
+</div>
+
+<div class="ptl-wrap">
+  <button class="ptl-btn" id="ptlBtn">
+    <span class="icon" id="ptlIcon">🎙</span>
+    <span id="ptlText">Basılı tut → dinler</span>
+  </button>
+</div>
+
+<div class="status" id="statusText">Kulaklığını tak, butona bas</div>
+
+<div class="heard-box" id="heardBox">—</div>
+
+<div class="controls">
+  <label>Okuma hızı</label>
+  <input type="range" id="speedRange" min="0.6" max="1.4" step="0.1" value="0.9" />
+  <span id="speedVal">0.9x</span>
+</div>
+
+<button class="stop-btn" id="stopBtn" onclick="stopSpeaking()">⏹ Dur</button>
+
+<div class="answer-card" id="answerCard">
+  <div class="matched-q" id="matchedLabel"></div>
+  <ul class="bullets" id="bulletList"></ul>
+</div>
+
+<div class="fallback-card" id="fallbackCard">
+  <div class="fallback-title">Genel cevap</div>
+  <ul class="fallback-bullets" id="fallbackList"></ul>
+</div>
+
+<div class="tip">Kulaklık takılı olmalı • Ses yüksekliğini ayarla<br>iOS: Safari • Android: Chrome</div>
+
+<script>
+const FALLBACK = [
+  "That's a good question. Let me think for a second.",
+  "I've dealt with situations like this before.",
+  "I think the most important thing here is communication.",
+  "I always try to understand the full picture before acting.",
+  "I like to involve the right people early so we can decide together."
+];
+
+const QA = [
+  { q: "Tell me about yourself", keywords: ["yourself","about you","introduce","background","who are you","walk me through","tell me about"],
+    bullets: ["I'm a full-stack developer, mostly focused on frontend","I use React, TypeScript, and Next.js — about 4 years experience","I build features from start to finish — design, code, and check after launch","I use AI tools like Cursor and Copilot every day to work faster","I want to work on bigger products with more user impact"] },
+
+  { q: "Why Flink?", keywords: ["why flink","why this company","why us","why apply","motivation","why here","why did you apply"],
+    bullets: ["Delivery apps need to work perfectly — the frontend really matters here","Flink is growing fast but already profitable — that's a good sign","I like that the team tries new ideas quickly and tests them","The work around login, security, and user features interests me","I want to be on a team where my work actually makes a difference"] },
+
+  { q: "Why are you leaving?", keywords: ["leaving","why leave","why quit","current job","move on","next step","why change","why looking"],
+    bullets: ["Nothing went wrong — I'm proud of what I built there","I want bigger challenges and a larger product","I want to work more closely with product and design teams","Flink is a good next step for where I want to go","I want my work to reach more users"] },
+
+  { q: "Tell me about a conflict", keywords: ["conflict","disagreement","clash","tension","pushback","argue","difficult person","challenge with","difficult situation"],
+    bullets: ["The PM wanted a big feature done in 2 weeks — I saw a problem with that","I made a small test to show both options with real numbers","I said: let's look at the data and decide together","The PM liked seeing real numbers, not just my opinion","We split the work — shipped the main part fast, fixed the rest next sprint"] },
+
+  { q: "How do you handle pressure?", keywords: ["pressure","deadline","stress","tight","rush","urgent","crunch","behind","late"],
+    bullets: ["I try to keep quality even when time is short","I figure out what's most important and focus on that first","I tell the team early if something might be late — no surprises","I'd rather ship less and do it well than rush and break things","Clear communication saves a lot of problems"] },
+
+  { q: "Tell me about a time you failed", keywords: ["fail","failure","mistake","wrong","went wrong","regret","lesson","learned","didn't work"],
+    bullets: ["I once said a task would take 3 days — it took 2 weeks","I didn't check the problem carefully enough before saying a time","Now I always spend time understanding before I give an estimate","I give a range like 3 to 5 days instead of one number","I haven't had a big missed deadline since then"] },
+
+  { q: "How do you prioritize tasks?", keywords: ["prioritize","priority","multiple tasks","juggle","organize","time management","too much","overwhelmed","manage"],
+    bullets: ["First I check: is someone else waiting on me? That goes first","Then I look at what has a deadline and what's just important","I check with my PM so we agree on what matters most","If everything feels urgent, I ask: which one can wait?","I try to do fewer things but finish them properly"] },
+
+  { q: "How do you handle ambiguity?", keywords: ["ambiguous","ambiguity","unclear","no requirements","vague","undefined","startup","not sure","don't know what"],
+    bullets: ["When requirements are unclear, I write down what I think they mean","I start building but check in early — not after 2 weeks","I build things in a way that's easy to change later","I ask the right questions instead of waiting for perfect info","Moving forward is usually better than waiting for all the answers"] },
+
+  { q: "When do you escalate?", keywords: ["escalate","escalation","ask for help","autonomous","independent","decision","alone","manager","on your own","by yourself"],
+    bullets: ["I try to solve problems myself first","If it will affect the deadline, I tell my manager early","If I need business information I don't have, I ask","If I try many things and nothing works, I ask for help","Asking early is always better than asking too late"] },
+
+  { q: "How do you work with product and designers?", keywords: ["product","designer","design","stakeholder","collaborate","cross-functional","pm","product manager","teamwork","work with"],
+    bullets: ["I like to join early — before design is finished","I say if something will be hard to build while there's still time to change it","I bring real data to discussions, not just opinions","If I change something from the design, I always tell the designer why","I try to find a better solution, not just say no"] },
+
+  { q: "How do you stay current?", keywords: ["stay current","learn","up to date","new tech","trends","keep up","follow","read"],
+    bullets: ["I follow some good developers on Twitter and read their posts","I read update notes for tools I use — things change fast","I build small side projects to try new things","I have 3 apps on the App Store I built to learn","I learn something new every week — it's a habit"] },
+
+  { q: "Where do you see yourself in 3 years?", keywords: ["3 years","five years","future","goals","career","ambition","long term","see yourself"],
+    bullets: ["I want to be a senior developer who helps decide the technical direction","I want to help other developers on the team grow","I want to build things that still work well years later","I want to own bigger parts of the product","Flink feels like a place where that kind of growth is possible"] },
+
+  { q: "What is your biggest achievement?", keywords: ["achievement","proud","accomplishment","best work","greatest","biggest","success","most proud","highlight"],
+    bullets: ["I built a mobile app for workers in the field — used in real warehouses","It had to work even with bad internet — offline and syncing","It was hard to get right but I'm proud of the result","After launch, workers finished tasks faster and made fewer mistakes","Seeing real people use something I built — that felt really good"] },
+
+  { q: "How do you handle feedback?", keywords: ["feedback","criticism","review","code review","critique","respond to feedback","critical"],
+    bullets: ["When I get feedback, I listen first before I respond","If I don't agree, I say why — but calmly","If the feedback is right, I fix it quickly","In code review I explain why something should change, not just what","I try to ask questions so people figure things out themselves"] },
+
+  { q: "Are you comfortable with Vue?", keywords: ["vue","vue.js","nuxt","only react","framework experience","don't see vue","react experience"],
+    bullets: ["I know React well — Vue works in a very similar way","I looked into Vue and Nuxt — the ideas are the same","I think I can be useful in a week or two","Learning a new framework is not the hard part","The hard part is understanding the product — and I'm good at that"] },
+
+  { q: "Do you use AI tools?", keywords: ["ai","copilot","cursor","artificial intelligence","ai tools","assisted","llm","chatgpt","ai development"],
+    bullets: ["Yes — I use Cursor and GitHub Copilot every day","They help me write code faster so I can think about harder problems","I also learn from them — if I don't understand a suggestion, I look it up","AI tools make me faster but I still think for myself","I think using AI well is an important skill now"] },
+
+  { q: "Authentication and security experience", keywords: ["auth","authentication","security","login","secure","fraud","token","oauth","identity","protection"],
+    bullets: ["I've built login systems — I know how to keep tokens safe","Tokens go in cookies, not local storage — much safer","I handle session refresh automatically so users don't notice","I make sure private data doesn't end up in error logs","When login fails, I show a clear message — not a broken screen"] },
+
+  { q: "How do you approach testing?", keywords: ["test","testing","quality","unit test","e2e","ci","pipeline","coverage","quality bar","automated"],
+    bullets: ["I write unit tests for logic and bigger tests for important flows","Login and checkout always need full end to end tests","I add error tracking so I know when something breaks in production","I use feature flags so I can turn things on slowly","In code review I explain my reasoning — it helps everyone learn"] },
+
+  { q: "What are your salary expectations?", keywords: ["salary","pay","compensation","money","rate","expect","package","benefits","range","band"],
+    bullets: ["I looked at what people in this role get paid in Berlin","The right job matters more to me than just the number","I want to be honest so we don't waste time if it's very different","I'm also interested in the learning budget and flexibility","Happy to hear what range you have for this role"] },
+
+  { q: "Do you have other offers?", keywords: ["other companies","other offers","other interviews","other process","competing","elsewhere","other options","shopping around"],
+    bullets: ["I'm talking to a couple of other companies","But Flink is the one I'm most excited about","I like the product and the team sounds good","I'd rather move forward here than keep looking","Let me know if timing is important for you"] }
+];
+
+function scoreItem(text, item) {
+  const t = text.toLowerCase();
+  let s = 0;
+  item.keywords.forEach(k => { if (t.includes(k.toLowerCase())) s += 3; });
+  item.q.toLowerCase().split(/\s+/).forEach(w => { if (w.length > 3 && t.includes(w)) s += 1; });
+  return s;
+}
+
+function findBest(text) {
+  let best = null, top = 0;
+  QA.forEach(item => { const s = scoreItem(text, item); if (s > top) { top = s; best = item; } });
+  return top > 1 ? { item: best, score: top } : null;
+}
+
+// ── TEXT TO SPEECH ──
+let currentUtterance = null;
+let isSpeaking = false;
+
+function speak(bullets, onDone) {
+  window.speechSynthesis.cancel();
+  isSpeaking = true;
+  document.getElementById('stopBtn').classList.add('show');
+
+  const allText = bullets.join('. ');
+  const utter = new SpeechSynthesisUtterance(allText);
+  utter.lang = 'en-US';
+  utter.rate = parseFloat(document.getElementById('speedRange').value);
+  utter.pitch = 1;
+  utter.volume = 1;
+
+  // highlight bullets one by one
+  let bulletIndex = 0;
+  const items = document.querySelectorAll('#bulletList li');
+
+  utter.onboundary = (e) => {
+    if (e.name === 'sentence' || e.name === 'word') {
+      const charIndex = e.charIndex;
+      let cumLen = 0;
+      for (let i = 0; i < bullets.length; i++) {
+        cumLen += bullets[i].length + 2;
+        if (charIndex < cumLen) {
+          items.forEach(li => li.classList.remove('speaking-now'));
+          if (items[i]) items[i].classList.add('speaking-now');
+          break;
+        }
+      }
+    }
+  };
+
+  utter.onend = () => {
+    isSpeaking = false;
+    document.getElementById('stopBtn').classList.remove('show');
+    setStatus('Hazır — tekrar dinlemek için bas', '');
+    document.getElementById('ptlBtn').classList.remove('speaking');
+    document.getElementById('ptlIcon').textContent = '🎙';
+    document.getElementById('ptlText').textContent = 'Basılı tut → dinler';
+    items.forEach(li => li.classList.remove('speaking-now'));
+    if (onDone) onDone();
+  };
+
+  utter.onerror = () => { isSpeaking = false; document.getElementById('stopBtn').classList.remove('show'); };
+
+  currentUtterance = utter;
+  window.speechSynthesis.speak(utter);
+
+  document.getElementById('ptlBtn').classList.add('speaking');
+  document.getElementById('ptlIcon').textContent = '🔊';
+  document.getElementById('ptlText').textContent = 'Okuyor...';
+}
+
+function speakFallback() {
+  window.speechSynthesis.cancel();
+  const text = FALLBACK[Math.floor(Math.random() * FALLBACK.length)];
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'en-US';
+  utter.rate = parseFloat(document.getElementById('speedRange').value);
+  utter.onend = () => {
+    isSpeaking = false;
+    document.getElementById('stopBtn').classList.remove('show');
+    document.getElementById('ptlBtn').classList.remove('speaking');
+    document.getElementById('ptlIcon').textContent = '🎙';
+    document.getElementById('ptlText').textContent = 'Basılı tut → dinler';
+    setStatus('Hazır', '');
+  };
+  isSpeaking = true;
+  document.getElementById('stopBtn').classList.add('show');
+  document.getElementById('ptlBtn').classList.add('speaking');
+  document.getElementById('ptlIcon').textContent = '🔊';
+  window.speechSynthesis.speak(utter);
+}
+
+function stopSpeaking() {
+  window.speechSynthesis.cancel();
+  isSpeaking = false;
+  document.getElementById('stopBtn').classList.remove('show');
+  document.getElementById('ptlBtn').classList.remove('speaking');
+  document.getElementById('ptlIcon').textContent = '🎙';
+  document.getElementById('ptlText').textContent = 'Basılı tut → dinler';
+  setStatus('Durduruldu', '');
+  document.querySelectorAll('#bulletList li').forEach(li => li.classList.remove('speaking-now'));
+}
+
+function setStatus(text, cls) {
+  const el = document.getElementById('statusText');
+  el.textContent = text;
+  el.className = 'status ' + (cls || '');
+}
+
+function showAnswer(item) {
+  document.getElementById('fallbackCard').classList.remove('visible');
+  document.getElementById('matchedLabel').innerHTML = `Eşleşti<span class="qtext">${item.q}</span>`;
+  document.getElementById('bulletList').innerHTML = item.bullets.map(b => `<li>${b}</li>`).join('');
+  document.getElementById('answerCard').classList.add('visible');
+  setStatus('Okuyor — kulaklığı dinle 🎧', 'speaking');
+  speak(item.bullets);
+}
+
+function showFallback() {
+  document.getElementById('answerCard').classList.remove('visible');
+  document.getElementById('fallbackList').innerHTML = FALLBACK.map(b => `<li>${b}</li>`).join('');
+  document.getElementById('fallbackCard').classList.add('visible');
+  setStatus('Eşleşme yok — genel cevap okuyor 🎧', 'speaking');
+  speakFallback();
+}
+
+function processText(text) {
+  if (!text || !text.trim()) return;
+  const hb = document.getElementById('heardBox');
+  hb.textContent = text;
+  hb.classList.add('active');
+  const r = findBest(text);
+  if (r) {
+    setStatus('Eşleşti: ' + r.item.q, 'found');
+    showAnswer(r.item);
+  } else {
+    setStatus('Eşleşme bulunamadı — genel cevap', '');
+    showFallback();
+  }
+}
+
+// ── SPEECH RECOGNITION ──
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, isListening = false;
+
+function startListening() {
+  if (!SR) { alert('Safari veya Chrome kullan!'); return; }
+  if (isListening || isSpeaking) return;
+  window.speechSynthesis.cancel();
+
+  rec = new SR();
+  rec.lang = 'en-US';
+  rec.continuous = false;
+  rec.interimResults = true;
+
+  rec.onstart = () => {
+    isListening = true;
+    document.getElementById('ptlBtn').classList.add('pressing');
+    document.getElementById('ptlIcon').textContent = '🔴';
+    document.getElementById('ptlText').textContent = 'Dinliyor...';
+    setStatus('Dinliyor — soruyu duyunca bırak', 'listening');
+  };
+
+  rec.onresult = (e) => {
+    let t = '';
+    for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+    document.getElementById('heardBox').textContent = t;
+    document.getElementById('heardBox').classList.add('active');
+    if (e.results[e.results.length - 1].isFinal) processText(t);
+  };
+
+  rec.onerror = () => { stopListening(); setStatus('Mikrofon hatası', ''); };
+  rec.onend = () => { isListening = false; };
+  rec.start();
+}
+
+function stopListening() {
+  isListening = false;
+  document.getElementById('ptlBtn').classList.remove('pressing');
+  if (!isSpeaking) {
+    document.getElementById('ptlIcon').textContent = '🎙';
+    document.getElementById('ptlText').textContent = 'Basılı tut → dinler';
+  }
+  try { rec && rec.stop(); } catch(e) {}
+}
+
+const btn = document.getElementById('ptlBtn');
+btn.addEventListener('touchstart', e => { e.preventDefault(); startListening(); });
+btn.addEventListener('touchend',   e => { e.preventDefault(); stopListening(); });
+btn.addEventListener('touchcancel',() => stopListening());
+btn.addEventListener('mousedown',  () => startListening());
+btn.addEventListener('mouseup',    () => stopListening());
+btn.addEventListener('mouseleave', () => { if(isListening) stopListening(); });
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !e.repeat) { e.preventDefault(); startListening(); }
+});
+document.addEventListener('keyup', e => {
+  if (e.code === 'Space') stopListening();
+});
+
+// speed slider
+document.getElementById('speedRange').addEventListener('input', function() {
+  document.getElementById('speedVal').textContent = parseFloat(this.value).toFixed(1) + 'x';
+});
+
+// iOS fix: speech synthesis needs user interaction to unlock
+document.body.addEventListener('touchstart', () => {
+  const u = new SpeechSynthesisUtterance('');
+  window.speechSynthesis.speak(u);
+}, { once: true });
+</script>
+</body>
+</html>
